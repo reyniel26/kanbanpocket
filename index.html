@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Taskflow — Offline task monitor</title>
+<style>
+:root{color-scheme:light;--bg:#f4f6f8;--paper:#fff;--ink:#182436;--muted:#6a788a;--line:#dce2e9;--accent:#186f68;--accent-soft:#e0f2ed;--side:#172a36;--radius:12px;--shadow:0 2px 5px #1824360c}
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}button,input,select,textarea{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #66b9ad;outline-offset:2px}button{border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:9px 13px;border-radius:8px;font-weight:600}button:hover{background:#eef3f5}button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}button.primary:hover{background:#125b55}button.danger{color:#b53d3d}button.small{font-size:12px;padding:5px 8px}button.ghost{background:transparent;border:none}button:disabled{opacity:.5;cursor:not-allowed}h1,h2,h3,p{margin:0}h1{font-size:30px;line-height:1.2;letter-spacing:-.8px}h2{font-size:20px}small,.muted{color:var(--muted)}.app{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}.sidebar{background:var(--side);color:#fff;padding:25px 18px;display:flex;flex-direction:column;gap:25px;min-width:0}.brand{display:flex;align-items:center;gap:11px;font-size:21px;letter-spacing:-.5px;font-weight:750}.brand-mark{height:35px;width:35px;background:#8fe0c7;color:#17352f;display:grid;place-items:center;border-radius:10px;font-size:22px}.side-label{font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:#9aafb9;font-weight:700;margin:0 0 8px 9px}.side-list{display:grid;gap:5px}.side-list button{background:transparent;border:none;text-align:left;color:#d9e3e8;padding:11px;border-radius:8px;display:flex;justify-content:space-between;align-items:center;gap:8px}.side-list button:hover,.side-list button.active{background:#30474e;color:#fff}.side-list button.active{box-shadow:inset 3px 0 #8fe0c7}.side-list span{overflow-wrap:anywhere}.side-list button small{color:#a8c4c5}.sidebar .new-board{width:100%;background:#e1f6ef;border:0;color:#174e46;margin-top:10px}.sidebar .footer{margin-top:auto;padding:12px 10px;color:#b7c7ca;font-size:12px;border-top:1px solid #3a4c55}.local-dot{display:inline-block;width:8px;height:8px;background:#8fe0c7;border-radius:50%;margin-right:6px}.main{min-width:0;padding:30px clamp(18px,3vw,42px) 42px}.topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:28px;flex-wrap:wrap}.actions{display:flex;gap:8px;flex-wrap:wrap}.heading{display:flex;align-items:flex-end;justify-content:space-between;gap:15px;flex-wrap:wrap;margin-bottom:22px}.heading p{margin-top:6px;color:var(--muted);overflow-wrap:anywhere}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:24px}.stat{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:15px 17px;box-shadow:var(--shadow)}.stat strong{display:block;font-size:26px;line-height:1.3;font-weight:730}.stat small{font-size:12px;font-weight:600}.stat .meter{height:5px;background:#e7ecef;border-radius:5px;margin-top:8px;overflow:hidden}.meter div{height:100%;background:var(--accent);transition:width .2s}.toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:15px}.toolbar .search{flex:1;min-width:175px}.toolbar .result{margin-left:auto;color:var(--muted);font-size:12px}input,select,textarea{background:#fff;border:1px solid #cbd5df;color:var(--ink);border-radius:8px;padding:10px 11px;min-width:0}textarea{resize:vertical;min-height:84px}.board{display:flex;align-items:flex-start;gap:14px;overflow-x:auto;padding:1px 1px 16px}.column{background:#e9edf1;flex:1 0 260px;max-width:460px;border:1px solid #dfe5eb;border-radius:12px;padding:12px;min-height:200px}.column.over{outline:2px dashed var(--accent);background:#d8eee7}.column-head{display:flex;align-items:center;gap:9px;padding:3px 1px 12px}.dot{height:9px;width:9px;border-radius:50%;background:#7c8eab;flex:none}.column-head h3{font-size:14px;overflow-wrap:anywhere;flex:1}.count{font-size:11px;border-radius:5px;background:#dce3e8;padding:2px 6px;color:#526377}.column-head button{border:0;background:transparent;padding:0 7px;font-size:20px;line-height:1}.cards{display:grid;gap:9px}.task{border:1px solid #dce3e9;background:#fff;border-radius:10px;box-shadow:var(--shadow);padding:12px;cursor:grab;min-width:0}.task:active{cursor:grabbing}.task.dragging{opacity:.4}.task-top{display:flex;justify-content:space-between;gap:6px;align-items:flex-start}.task-title{font-weight:700;overflow-wrap:anywhere;white-space:pre-wrap}.task-top button{border:0;background:transparent;padding:0 4px;color:var(--muted);flex:none}.task-note{font-size:12px;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:6px 0}.meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center}.chip{font-size:11px;padding:3px 7px;border-radius:6px;background:#eef1f5;color:#4d5c70;font-weight:650;overflow-wrap:anywhere;max-width:100%}.high{background:#fae6e3;color:#a3362f}.medium{background:#fcf0d9;color:#8b5b0b}.low{background:#e1f1e9;color:#26704c}.overdue{background:#fae6e3;color:#a3362f}.task-bottom{display:flex;align-items:center;gap:5px;margin-top:10px;padding-top:10px;border-top:1px solid #edf0f2}.task-bottom select{width:100%;font-size:12px;padding:6px;border-color:#e1e6eb}.add-task{margin-top:10px;border:1px dashed #becbd4;background:transparent;color:#526377;width:100%;font-weight:600}.empty{color:#738490;text-align:center;font-size:12px;padding:18px 5px}.notice{border:1px solid #e3c17e;background:#fff5da;color:#765212;padding:10px 14px;border-radius:9px;margin-bottom:15px}.hidden{display:none!important}dialog{border:1px solid var(--line);border-radius:16px;padding:0;max-width:min(92vw,630px);width:100%;max-height:90vh;box-shadow:0 24px 80px #12262f50;color:var(--ink);position:fixed}dialog::backdrop{background:#152c3b88}dialog form{padding:22px;display:grid;gap:14px}dialog header{display:flex;justify-content:space-between;gap:8px;align-items:center}dialog header button{font-size:20px;border:0;padding:2px 8px}label{display:grid;gap:5px;font-size:12px;font-weight:700}label input,label textarea,label select{font-size:14px;font-weight:400;width:100%}.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.dialog-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:4px}.dialog-actions .left{margin-right:auto}.stage-row{display:flex;align-items:center;gap:6px;margin:7px 0}.stage-row input{flex:1;width:0}.stage-row button{padding:7px 9px}.stage-list{max-height:280px;overflow:auto}.template-grid{display:grid;gap:9px}.template-card{background:#f8fafb;border:1px solid var(--line);padding:12px;border-radius:10px;display:grid;gap:8px}.template-card-title{display:flex;justify-content:space-between;align-items:center;gap:7px;overflow-wrap:anywhere}.stages{display:flex;flex-wrap:wrap;gap:4px}.template-card button{padding:6px 9px;font-size:12px}.status{font-size:12px;color:var(--muted);margin-top:10px}.helper{font-size:12px;color:var(--muted)}.toast{position:fixed;bottom:20px;right:20px;background:#172a36;color:white;padding:12px 16px;border-radius:8px;box-shadow:var(--shadow);max-width:calc(100vw - 40px);z-index:5}.toast:empty{display:none}
+@media(max-width:850px){.app{grid-template-columns:1fr}.sidebar{gap:12px;padding:15px 18px}.side-list{display:flex;overflow:auto}.side-list button{flex:0 0 auto;max-width:200px}.sidebar .new-board{width:auto}.sidebar .footer{display:none}.main{padding:20px 15px}.topbar{margin-bottom:17px}.stats{gap:6px}.stat{padding:10px}.stat strong{font-size:22px}.heading{align-items:flex-start}.brand{font-size:18px}}@media(max-width:460px){.stats{grid-template-columns:1fr 1fr}.form-row{grid-template-columns:1fr}.column{flex-basis:245px}.toolbar input{width:100%}.toolbar .result{margin-left:0}.topbar .actions{width:100%}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="brand"><div class="brand-mark" aria-hidden="true">✓</div>Taskflow</div>
+  <div><div class="side-label">Your boards</div><nav class="side-list" id="boards" aria-label="Boards"></nav><button class="new-board" id="newBoard">＋ New board</button></div>
+  <div><div class="side-label">Workspace</div><div class="side-list"><button id="templates">▤ &nbsp; Workflow templates</button><button id="backup">⇄ &nbsp; Import / export</button></div></div>
+  <div class="footer"><span class="local-dot"></span> Offline workspace<br> Stored on this browser only.</div>
+</aside>
+<main class="main">
+  <div class="topbar"><span class="muted">Workspace / Kanban</span><div class="actions"><button id="workflow">Edit workflow</button><button id="boardSettings">Board settings</button><button class="primary" id="newTask">＋ Add task</button></div></div>
+  <div id="storageWarning" class="notice hidden" role="alert"></div>
+  <div class="heading"><div><h1 id="boardTitle"></h1><p id="boardSubtitle"></p></div></div>
+  <section class="stats" aria-label="Board statistics">
+    <div class="stat"><small>Total tasks</small><strong id="statTotal">0</strong></div>
+    <div class="stat"><small>Open tasks</small><strong id="statOpen">0</strong></div>
+    <div class="stat"><small>Overdue</small><strong id="statLate">0</strong></div>
+    <div class="stat"><small>Completed</small><strong id="statDone">0%</strong><div class="meter"><div id="statMeter"></div></div></div>
+  </section>
+  <div class="toolbar"><input class="search" id="search" type="search" placeholder="Search tasks, notes, tags…" aria-label="Search tasks"><select id="priorityFilter" aria-label="Filter priority"><option value="">All priorities</option><option>High</option><option>Medium</option><option>Low</option></select><select id="dueFilter" aria-label="Filter due date"><option value="">All due dates</option><option value="overdue">Overdue</option><option value="today">Due today</option><option value="upcoming">Upcoming</option><option value="none">No due date</option></select><button id="clearFilters" class="small">Clear filters</button><span class="result" id="result"></span></div>
+  <div class="board" id="kanban" aria-label="Kanban columns"></div>
+  <div class="status" id="saveStatus" role="status"></div>
+</main>
+</div>
+<dialog id="modal" aria-labelledby="dialogTitle"></dialog>
+<input type="file" id="importFile" accept=".json,application/json" hidden>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+'use strict';
+// Taskflow v1 — standalone data model, validation, storage, and UI.
+// IDs remain stable when stages are renamed or reordered. The last stage is completed.
+const KEY = 'taskflow.offline.v1';
+const $ = id => document.getElementById(id);
+const uid = () => globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)+'-'+Math.random().toString(36).slice(2);
+const today = () => { const d=new Date(); return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'); };
+const clone = x => JSON.parse(JSON.stringify(x));
+const colors = ['#8192a4','#367ca8','#ae8739','#805dba','#b36388','#248c70'];
+const presets = [
+ ['Basic Kanban',['To do','In progress','Done']],
+ ['Software development',['Backlog','Ready','Development','Code review','Testing','Deployed']],
+ ['Data engineering',['Requirements','Data mapping','Development','Unit testing','UAT','Production']],
+ ['Freelance projects',['Inquiry','Proposal','Approved','In progress','Client review','Delivered']],
+ ['Event planning',['Ideas','Planning','Preparation','Ready','Completed']],
+ ['Content creation',['Ideas','Drafting','Editing','Scheduled','Published']]
+].map(([name,stages],i)=>({id:'preset-'+i,name,stages:stages.map(name=>({id:uid(),name}))}));
+function createBoard(name,template){return {id:uid(),name,stages:template.stages.map(s=>({id:uid(),name:s.name})),tasks:[]};}
+function initial(){const b=createBoard('My tasks',presets[0]);return {version:1,activeBoard:b.id,boards:[b],templates:[]};}
+let state, storageOK=true, toastTimer, dragId=null;
+function assert(ok,msg){if(!ok)throw new Error(msg);}
+function cleanStr(v,max,required=false){assert(typeof v==='string'&&v.length<=max&&(!required||v.trim()),'Invalid text field.');return v.trim();}
+function cleanId(v){return cleanStr(v,128,true);}
+function unique(list){assert(new Set(list.map(x=>x.id)).size===list.length,'Duplicate IDs are not allowed.');}
+function validateStages(raw){assert(Array.isArray(raw)&&raw.length>=2&&raw.length<=20,'A workflow needs 2–20 stages.');const stages=raw.map(s=>({id:cleanId(s.id),name:cleanStr(s.name,60,true)}));unique(stages);assert(new Set(stages.map(s=>s.name.toLowerCase())).size===stages.length,'Stage names must be unique.');return stages;}
+function validateTemplate(t){return {id:cleanId(t.id),name:cleanStr(t.name,100,true),stages:validateStages(t.stages)};}
+function validateBoard(b){
+ const base=validateTemplate(b);assert(Array.isArray(b.tasks)&&b.tasks.length<=10000,'Invalid task list or too many tasks.');
+ const tasks=b.tasks.map(t=>{const stageId=cleanId(t.stageId);assert(base.stages.some(s=>s.id===stageId),'A task references an unknown stage.');assert(['High','Medium','Low'].includes(t.priority),'Unknown priority.');const due=cleanStr(t.due,10);assert(!due||(/^\d{4}-\d{2}-\d{2}$/.test(due)&&!Number.isNaN(Date.parse(due))&&new Date(due).toISOString().slice(0,10)===due),'Invalid due date.');return {id:cleanId(t.id),title:cleanStr(t.title,200,true),notes:cleanStr(t.notes,10000),tags:cleanStr(t.tags,200),priority:t.priority,due,stageId};});unique(tasks);return {...base,tasks};
+}
+function validateWorkspace(raw){assert(raw&&raw.version===1&&Array.isArray(raw.boards)&&Array.isArray(raw.templates),'Unsupported backup format.');assert(raw.boards.length>=1&&raw.boards.length<=100&&raw.templates.length<=100,'Invalid board or template count.');const boards=raw.boards.map(validateBoard),templates=raw.templates.map(validateTemplate);unique(boards);unique(templates);return {version:1,boards,templates,activeBoard:boards.some(b=>b.id===raw.activeBoard)?raw.activeBoard:boards[0].id};}
+function warning(msg){$('storageWarning').textContent=msg;$('storageWarning').classList.remove('hidden');}
+try{const saved=localStorage.getItem(KEY);state=saved?validateWorkspace(JSON.parse(saved)):initial();}catch(e){state=initial();storageOK=false;warning('Saved data could not be loaded. Changes are in memory only. Export a backup before closing; existing browser data has not been overwritten.');}
+function commit(next){
+ try{next=validateWorkspace(next);}catch(e){notify(e.message);return false;}
+ state=next;
+ if(storageOK){try{localStorage.setItem(KEY,JSON.stringify(state));$('saveStatus').textContent='Saved locally · '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});}catch(e){storageOK=false;warning('Browser storage failed. Changes are in memory only. Export a backup before closing.');}}
+ if(!storageOK)$('saveStatus').textContent='Not persisted — export a backup.';
+ render();return true;
+}
+function update(fn){const draft=clone(state);fn(draft);return commit(draft);}
+const active=()=>state.boards.find(b=>b.id===state.activeBoard);
+const boardIn=d=>d.boards.find(b=>b.id===d.activeBoard);
+function notify(msg){$('toast').textContent=msg;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',3500);}
+function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
+function button(text,fn,cls=''){const b=el('button',cls,text);b.type='button';b.addEventListener('click',fn);return b;}
+function option(text,value){const o=el('option','',text);o.value=value;return o;}
+function fillSelect(select,items,value){select.replaceChildren(...items.map(x=>option(x.name,x.id)));select.value=value??items[0]?.id;}
+function isDone(t,b){return t.stageId===b.stages.at(-1).id;}
+function late(t,b){return !!t.due&&t.due<today()&&!isDone(t,b);}
+function matches(t,b){const q=$('search').value.trim().toLowerCase(),p=$('priorityFilter').value,d=$('dueFilter').value;return (!q||[t.title,t.notes,t.tags].some(v=>v.toLowerCase().includes(q)))&&(!p||t.priority===p)&&(!d||(d==='overdue'&&late(t,b))||(d==='today'&&t.due===today())||(d==='upcoming'&&t.due>today())||(d==='none'&&!t.due));}
+function render(){
+ const b=active(),done=b.tasks.filter(t=>isDone(t,b)).length,total=b.tasks.length,pct=total?Math.round(done/total*100):0;
+ $('boards').replaceChildren(...state.boards.map(item=>{const btn=button('',()=>{resetFilters();update(d=>d.activeBoard=item.id);});btn.classList.toggle('active',item.id===b.id);btn.setAttribute('aria-current',item.id===b.id?'page':'false');btn.append(el('span','',item.name),el('small','',String(item.tasks.length)));return btn;}));
+ $('boardTitle').textContent=b.name;$('boardSubtitle').textContent=b.stages.map(s=>s.name).join(' → ');
+ $('statTotal').textContent=total;$('statOpen').textContent=total-done;$('statLate').textContent=b.tasks.filter(t=>late(t,b)).length;$('statDone').textContent=pct+'%';$('statMeter').style.width=pct+'%';
+ const filtered=b.tasks.filter(t=>matches(t,b));$('result').textContent=filtered.length+' of '+total+' tasks';
+ $('kanban').replaceChildren(...b.stages.map((s,i)=>{
+  const col=el('section','column'),head=el('div','column-head'),dot=el('span','dot'),list=el('div','cards');dot.style.background=i===b.stages.length-1?colors[5]:colors[i%5];
+  const count=filtered.filter(t=>t.stageId===s.id);head.append(dot,el('h3','',s.name),el('span','count',String(count.length)),button('+',()=>taskDialog(null,s.id),'ghost'));head.lastChild.setAttribute('aria-label','Add task to '+s.name);
+  count.forEach(t=>list.append(taskCard(t,b)));if(!count.length)list.append(el('div','empty','No tasks here'));
+  col.append(head,list,button('＋ Add task',()=>taskDialog(null,s.id),'add-task'));
+  col.addEventListener('dragover',e=>{if(dragId){e.preventDefault();e.dataTransfer.dropEffect='move';col.classList.add('over');}});
+  col.addEventListener('dragleave',e=>{if(!col.contains(e.relatedTarget))col.classList.remove('over');});
+  col.addEventListener('drop',e=>{e.preventDefault();col.classList.remove('over');if(dragId)moveTask(dragId,s.id);dragId=null;});
+  return col;
+ }));
+}
+function taskCard(t,b){
+ const card=el('article','task');card.draggable=true;card.dataset.taskId=t.id;
+ card.addEventListener('dragstart',e=>{dragId=t.id;e.dataTransfer.setData('text/plain',t.id);e.dataTransfer.effectAllowed='move';card.classList.add('dragging');});
+ card.addEventListener('dragend',()=>{dragId=null;card.classList.remove('dragging');document.querySelectorAll('.over').forEach(n=>n.classList.remove('over'));});
+ const top=el('div','task-top');const edit=button('Edit',()=>taskDialog(t),'small');edit.setAttribute('aria-label','Edit '+t.title);top.append(el('div','task-title',t.title),edit);card.append(top);
+ if(t.notes)card.append(el('div','task-note',t.notes));
+ const meta=el('div','meta');meta.append(el('span','chip '+t.priority.toLowerCase(),t.priority));
+ if(t.due)meta.append(el('span','chip'+(late(t,b)?' overdue':''),(late(t,b)?'Overdue · ':'Due · ')+t.due));if(t.tags)meta.append(el('span','chip',t.tags));card.append(meta);
+ const bottom=el('div','task-bottom'),select=el('select');select.setAttribute('aria-label','Move '+t.title);fillSelect(select,b.stages,t.stageId);select.addEventListener('change',()=>moveTask(t.id,select.value));bottom.append(select);card.append(bottom);return card;
+}
+function moveTask(id,stageId){if(active().tasks.some(t=>t.id===id)&&active().stages.some(s=>s.id===stageId))update(d=>{boardIn(d).tasks.find(t=>t.id===id).stageId=stageId;});}
+function resetFilters(){['search','priorityFilter','dueFilter'].forEach(id=>$(id).value='');}
+['search','priorityFilter','dueFilter'].forEach(id=>$(id).addEventListener(id==='search'?'input':'change',render));
+$('clearFilters').onclick=()=>{resetFilters();render();};
+const modal=$('modal');
+function openDialog(title){if(modal.open)modal.close();const form=el('form');const header=el('header'),h=el('h2','',title);h.id='dialogTitle';const close=button('×',()=>modal.close());close.setAttribute('aria-label','Close');header.append(h,close);form.append(header);modal.replaceChildren(form);modal.showModal();return form;}
+function field(parent,labelText,control){const label=el('label','',labelText);label.append(control);parent.append(label);return control;}
+function input(value='',max=100,required=false,type='text'){const n=el('input');n.type=type;n.value=value;n.maxLength=max;n.required=required;return n;}
+function actions(form,saveLabel,fn,left){const row=el('div','dialog-actions');if(left){left.classList.add('left');row.append(left);}row.append(button('Cancel',()=>modal.close()));const save=el('button','primary',saveLabel);save.type='submit';row.append(save);form.append(row);form.onsubmit=e=>{e.preventDefault();if(fn()!==false)modal.close();};}
+function taskDialog(t,stageId){const b=active(),f=openDialog(t?'Edit task':'New task');const title=field(f,'Task title',input(t?.title??'',200,true));const notes=el('textarea');notes.value=t?.notes??'';notes.maxLength=10000;field(f,'Notes',notes);const row=el('div','form-row'),priority=el('select'),stage=el('select');fillSelect(priority,['Low','Medium','High'].map(id=>({id,name:id})),t?.priority??'Medium');fillSelect(stage,b.stages,t?.stageId??stageId??b.stages[0].id);field(row,'Priority',priority);field(row,'Stage',stage);f.append(row);
+ const row2=el('div','form-row'),due=field(row2,'Due date',input(t?.due??'',10,false,'date')),tags=field(row2,'Tags',input(t?.tags??'',200));tags.placeholder='e.g. client, urgent';f.append(row2);
+ actions(f,t?'Save changes':'Create task',()=>update(d=>{const a=boardIn(d),task={id:t?.id??uid(),title:title.value.trim(),notes:notes.value.trim(),priority:priority.value,stageId:stage.value,due:due.value,tags:tags.value.trim()};if(t)a.tasks[a.tasks.findIndex(x=>x.id===t.id)]=task;else a.tasks.push(task);}),t?button('Delete task',()=>{if(confirm('Delete this task?')&&update(d=>boardIn(d).tasks=boardIn(d).tasks.filter(x=>x.id!==t.id)))modal.close();},'danger'):null);
+ title.focus();}
+function allTemplates(){return [...presets,...state.templates];}
+function newBoardDialog(templateId){const f=openDialog('Create a board'),name=field(f,'Board name',input('',100,true)),template=el('select');fillSelect(template,allTemplates(),templateId);field(f,'Workflow template',template);const preview=el('div','helper');f.append(preview);const show=()=>preview.textContent=allTemplates().find(t=>t.id===template.value)?.stages.map(s=>s.name).join(' → ')??'';template.onchange=show;show();
+ actions(f,'Create board',()=>{const b=createBoard(name.value.trim(),allTemplates().find(t=>t.id===template.value));resetFilters();return update(d=>{d.boards.push(b);d.activeBoard=b.id;});});name.focus();}
+function boardSettings(){const b=active(),f=openDialog('Board settings'),name=field(f,'Board name',input(b.name,100,true));f.append(el('p','helper','Deleting a board also deletes its tasks. Export a backup first.'));
+ actions(f,'Save changes',()=>update(d=>boardIn(d).name=name.value.trim()),button('Delete board',()=>{if(state.boards.length===1){notify('Keep at least one board.');return;}if(confirm('Delete this board and all its tasks?')&&update(d=>{d.boards=d.boards.filter(x=>x.id!==b.id);d.activeBoard=d.boards[0].id;}))modal.close();},'danger'));}
+function stageEditor(f,stages){const holder=el('div','stage-list'),draft=clone(stages);f.append(el('p','helper','Rename or reorder stages. The final stage counts as completed.'),holder);
+ function paint(){holder.replaceChildren(...draft.map((s,i)=>{const row=el('div','stage-row'),name=input(s.name,60,true);name.setAttribute('aria-label','Stage '+(i+1)+' name');name.oninput=()=>s.name=name.value;const up=button('↑',()=>{[draft[i-1],draft[i]]=[draft[i],draft[i-1]];paint();});up.disabled=i===0;up.setAttribute('aria-label','Move stage up');const down=button('↓',()=>{[draft[i+1],draft[i]]=[draft[i],draft[i+1]];paint();});down.disabled=i===draft.length-1;down.setAttribute('aria-label','Move stage down');const remove=button('×',()=>{draft.splice(i,1);paint();},'danger');remove.disabled=draft.length<=2;remove.setAttribute('aria-label','Remove stage');row.append(name,up,down,remove);return row;}));}
+ f.append(button('＋ Add stage',()=>{if(draft.length>=20){notify('Maximum 20 stages.');return;}draft.push({id:uid(),name:''});paint();}));paint();return ()=>validateStages(draft);}
+function editWorkflow(){const b=active(),f=openDialog('Edit board workflow'),getStages=stageEditor(f,b.stages);f.append(el('p','helper','If you remove a stage containing tasks, its tasks will move to the first remaining stage after confirmation.'));
+ actions(f,'Save workflow',()=>{try{const stages=getStages(),ids=new Set(stages.map(s=>s.id)),affected=b.tasks.filter(t=>!ids.has(t.stageId));if(affected.length&&!confirm('Move '+affected.length+' task(s) from removed stages to "'+stages[0].name+'"?'))return false;return update(d=>{const a=boardIn(d);a.stages=stages;a.tasks.forEach(t=>{if(!ids.has(t.stageId))t.stageId=stages[0].id;});});}catch(e){notify(e.message);return false;}},button('Save as template',()=>{try{const stages=getStages();templateEditor({id:uid(),name:b.name+' workflow',stages},true);}catch(e){notify(e.message);}}));}
+function templateEditor(template=null,asCopy=false){const f=openDialog(template&&!asCopy?'Edit template':'Create template'),name=field(f,'Template name',input(template?.name??'',100,true)),getStages=stageEditor(f,template?.stages??presets[0].stages.map(s=>({...s,id:uid()})));
+ actions(f,'Save template',()=>{try{const t={id:template&&!asCopy?template.id:uid(),name:name.value.trim(),stages:getStages()};return update(d=>{const i=d.templates.findIndex(x=>x.id===t.id);if(i>=0)d.templates[i]=t;else d.templates.push(t);});}catch(e){notify(e.message);return false;}});}
+function templateLibrary(){const f=openDialog('Workflow templates');f.append(el('p','helper','Templates define the Kanban stages for new boards. Existing boards keep their own workflow.'),button('＋ New custom template',()=>templateEditor(),'primary'));const grid=el('div','template-grid');allTemplates().forEach(t=>{const card=el('div','template-card'),head=el('div','template-card-title'),name=el('strong','',t.name),row=el('div','stages');head.append(name,button('Use',()=>newBoardDialog(t.id)));t.stages.forEach(s=>row.append(el('span','chip',s.name)));card.append(head,row);const a=el('div','actions');if(state.templates.some(x=>x.id===t.id)){a.append(button('Edit',()=>templateEditor(t)),button('Delete',()=>{if(confirm('Delete this template? Existing boards are unaffected.')&&update(d=>d.templates=d.templates.filter(x=>x.id!==t.id)))templateLibrary();},'danger'));}else a.append(button('Customize a copy',()=>templateEditor(t,true)));card.append(a);grid.append(card);});f.append(grid);}
+function download(data,filename){const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+function backupDialog(){const f=openDialog('Import / export'),grid=el('div','template-grid');const options=[
+ ['Export workspace','All boards, tasks and custom templates. Use as your regular backup.',()=>download({kind:'taskflow-workspace',...state},'taskflow-backup-'+today()+'.json')],
+ ['Export current board','Share or transfer this board, its workflow and tasks.',()=>download({kind:'taskflow-board',version:1,board:active()},'taskflow-board-'+today()+'.json')],
+ ['Import JSON','Board file: adds a new board. Workspace file: replaces the workspace after confirmation.',()=>{$('importFile').value='';$('importFile').click();}]
+ ];options.forEach(([name,desc,fn])=>{const c=el('div','template-card');c.append(el('strong','',name),el('p','helper',desc),button(name,fn));grid.append(c);});f.append(grid,el('p','helper','Exports are plain JSON, not encrypted. Store them somewhere safe. Browser data may be cleared by browser settings.'));}
+async function importData(file){try{assert(file.size<=10*1024*1024,'File exceeds the 10 MB limit.');const raw=JSON.parse(await file.text());if(raw.kind==='taskflow-board'&&raw.version===1){const b=validateBoard(raw.board);b.id=uid();b.tasks.forEach(t=>t.id=uid());if(state.boards.some(x=>x.name===b.name))b.name=(b.name.slice(0,89)+' (imported)');resetFilters();if(update(d=>{d.boards.push(b);d.activeBoard=b.id;})){modal.close();notify('Board imported.');}}else if(raw.kind==='taskflow-workspace'){const imported=validateWorkspace(raw);if(confirm('Replace ALL current boards and templates with this backup? Export your current workspace first if needed.')){resetFilters();if(commit(imported)){modal.close();notify('Workspace restored.');}}}else throw new Error('Not a supported Taskflow JSON export.');}catch(e){notify('Import failed: '+e.message);}}
+$('importFile').onchange=e=>{if(e.target.files[0])importData(e.target.files[0]);};
+$('newBoard').onclick=()=>newBoardDialog();$('newTask').onclick=()=>taskDialog();$('boardSettings').onclick=boardSettings;$('workflow').onclick=editWorkflow;$('templates').onclick=templateLibrary;$('backup').onclick=backupDialog;
+modal.addEventListener('click',e=>{if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close();}});
+// Avoid silently overwriting newer changes from another tab.
+window.addEventListener('storage',e=>{if(e.key===KEY||e.key===null){storageOK=false;warning('Storage changed in another tab. This tab is now memory-only. Export changes if needed, then reload.');$('saveStatus').textContent='Not persisted — export a backup.';}});
+if(storageOK){$('saveStatus').textContent='Ready · saved automatically when you make changes.';render();}else{render();$('saveStatus').textContent='Not persisted — export a backup.';}
+</script>
+</body>
+</html>
