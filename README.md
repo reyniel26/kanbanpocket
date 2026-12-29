@@ -2,6 +2,8 @@
 
 Taskflow is a lightweight, standalone Kanban task manager built with vanilla HTML, CSS, and JavaScript. It supports customizable workflows, reusable templates, and browser-local storage without requiring a backend, account, or external dependencies.
 
+🔗 Try it here: [reyniel26.github.io/offline_task_monitoring](https://reyniel26.github.io/offline_task_monitoring/)
+
 ## Features
 
 - Create multiple independent Kanban boards.
