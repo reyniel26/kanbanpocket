@@ -16,9 +16,9 @@ const path = require('node:path');
   // Seed legacy data with no checklist or sort fields.
   await page.evaluate(() => {
    const old = initial(), b = old.boards[0];
-   delete b.sort;
+   delete b.sort;delete old.tagLibrary;
    b.tasks = ['Beta','Alpha','Gamma'].map((title,i)=>({
-    id:'legacy-'+i,title,notes:'',tags:'',priority:['Low','High','Medium'][i],
+    id:'legacy-'+i,title,notes:'',tags:i===1?'Client, Urgent':'',priority:['Low','High','Medium'][i],
     due:['','2027-02-01','2027-01-01'][i],stageId:b.stages[0].id
    }));
    localStorage.setItem(KEY,JSON.stringify(old));
@@ -38,9 +38,36 @@ const path = require('node:path');
   assert.equal(await page.getByText('1 of 2 checklist items complete').count(),1);
   await page.getByRole('button',{name:'View Beta',exact:true}).click();
   assert.equal(await page.getByRole('dialog').getByText('Review <script> safely',{exact:true}).count(),1);
-  assert.equal(await page.getByRole('dialog').getByRole('checkbox').first().isDisabled(),true);
-  assert.equal(await page.getByRole('dialog').getByRole('checkbox').first().isChecked(),true);
+  const complete = page.getByRole('dialog').getByRole('checkbox').first();
+  assert.equal(await complete.isChecked(),true);
+  await complete.uncheck();
+  assert.equal(await page.getByRole('dialog').getByText('0 of 2 checklist items complete').count(),1);
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem(KEY)).boards[0].tasks[0].checklist[0].done),false);
+  await complete.check();
+  assert.equal(await page.getByRole('dialog').getByText('1 of 2 checklist items complete').count(),1);
+  await page.getByRole('button',{name:'Edit task',exact:true}).click();
+  assert.equal(await page.getByRole('checkbox',{name:'Complete checklist item 1'}).isChecked(),true);
+  await page.getByRole('button',{name:'Cancel',exact:true}).click();
+  await page.getByRole('button',{name:'View Beta',exact:true}).click();
   await page.getByRole('button',{name:'Close',exact:true}).last().click();
+  await page.getByRole('button',{name:'Edit Beta',exact:true}).click();
+  const tags = page.getByRole('textbox',{name:'Tags',exact:true});
+  await tags.fill('cli');
+  await page.getByRole('button',{name:'Use tag Client',exact:true}).click();
+  await tags.fill('Urg');
+  await page.getByRole('button',{name:'Use tag Urgent',exact:true}).click();
+  await tags.fill('Custom');
+  await tags.press('Enter');
+  await tags.fill('client');
+  await tags.press('Enter');
+  assert.equal(await page.locator('.tag-selected').count(),3);
+  await page.getByRole('button',{name:'Save changes',exact:true}).click();
+  assert.equal(await first.locator('.task').first().getByText('Custom',{exact:true}).count(),1);
+  await page.reload();
+  await page.getByRole('button',{name:'Edit Gamma',exact:true}).click();
+  await tags.fill('Cus');
+  assert.equal(await page.getByRole('button',{name:'Use tag Custom',exact:true}).count(),1);
+  await page.getByRole('button',{name:'Cancel',exact:true}).click();
   await page.getByRole('button',{name:'Move Gamma up',exact:true}).click();
   assert.deepEqual(await titles(),['Beta','Gamma','Alpha']);
   await first.locator('.task').last().dragTo(first.locator('.task').first(),{targetPosition:{x:40,y:8}});
@@ -76,6 +103,6 @@ const path = require('node:path');
   await sort.selectOption('title');
   assert.equal(await page.getByRole('button',{name:'Move Alpha up',exact:true}).count(),0);
   assert.deepEqual(errors,[]);
-  console.log('PASS: legacy data, checklist add/check/remove, read-only view, manual arrows and drag, cross-stage drag, all sorts, search, reload, roundtrip, validation, no runtime errors.');
+  console.log('PASS: legacy data, checklist add/check/remove, checklist autosave, reusable tags, manual arrows and drag, cross-stage drag, all sorts, search, reload, roundtrip, validation, no runtime errors.');
  } finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
