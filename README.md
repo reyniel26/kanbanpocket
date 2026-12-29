@@ -20,6 +20,8 @@ Designed with simplicity and portability in mind, KanbanPocket aims to make task
 - Monitor total, open, overdue, and completed tasks.
 - Search and filter tasks by priority and due date.
 - Create reusable workflow templates with custom stages and stage ordering.
+- Create reusable task templates with title and notes formats and preloaded checklist items.
+- Duplicate existing tasks into independent, editable drafts.
 - Automatically save changes using browser `localStorage`.
 - Export and import complete workspaces or individual boards as JSON.
 - Use the responsive interface on desktop and mobile browsers.
@@ -47,6 +49,15 @@ To create your own, open **Workflow templates → New custom template**, name th
 
 The final stage is treated as completed. Each board maintains its own workflow, so editing a template does not change existing boards.
 
+## Task templates and duplication
+
+Open **Task templates** in the sidebar to create, edit, delete or use templates across your boards.
+
+- Give each template a name, title format, notes format, and any checklist items you want preloaded. Title and notes formats are plain text, so placeholders such as `[project]` can be filled in manually.
+- When adding a task, choose a task template to fill its title, notes and checklist. Selecting another template after entering content asks for confirmation before replacing these three fields. The selected stage, priority, due date and tags are unchanged.
+- Use **Save as task template** from a task's View dialog to reuse its title, notes and checklist. Template checklists start unchecked; editing or deleting a template never changes existing tasks.
+- Use the copy icon on a card, or **Duplicate task** from its View dialog, to open an independent new-task draft. Its title ends in `(copy)`; notes, priority, stage, due date and tags are copied, while checklist items receive new IDs and start unchecked. Review or change the draft before creating it. Cancelling never creates a task.
+
 ## Task checklists and ordering
 
 - In **Add task** or **Edit**, add checklist items, mark them complete, or remove them before saving.
@@ -66,11 +77,11 @@ The final stage is treated as completed. Each board maintains its own workflow, 
 
 Open **Import / export** in the sidebar.
 
-- **Export workspace:** Save all boards, tasks, and custom templates in one JSON file.
+- **Export workspace:** Save all boards, tasks, workflow templates, task templates, and remembered tags in one JSON file.
 - **Export current board:** Save the active board, including its workflow and tasks.
 - **Import JSON:** Import a board as a new board, or restore a full workspace after confirming replacement of existing data.
 
-Export a backup before clearing browser storage or replacing a workspace. Existing v1.0.1 workspaces and JSON backups are supported; older tasks get empty checklists and boards default to manual sorting. New exports include checklists, manual order, and the remembered tag library. Opening a new backup in older versions may discard new fields.
+Export a backup before clearing browser storage or replacing a workspace. Existing v1.0.1 workspaces and JSON backups are supported; older tasks get empty checklists and boards default to manual sorting. New exports include checklists, manual order, the remembered tag library, and task templates. Older workspaces default to an empty task template library. Individual board exports contain task data but not the workspace-wide task template library. Opening a new backup in older versions may discard new fields.
 
 Task data is stored in the current browser profile and is not automatically synchronized across devices. Storage behavior for local HTML files may vary by browser; moving the file or opening a hosted copy may result in a separate workspace. JSON exports are not encrypted.
 
@@ -99,7 +110,7 @@ Run the dependency-free model regression tests (Node.js 18+ recommended):
 node tests/model.test.cjs
 ```
 
-The model tests cover existing functionality, legacy data migration, checklist validation and persistence, manual order, visual sorting, task view autosave, and reusable tag suggestions. An optional Playwright browser regression test is also included:
+The model tests cover existing functionality, legacy data migration, checklist validation and persistence, manual order, visual sorting, task view autosave, reusable tag suggestions, task template CRUD, and duplication. An optional Playwright browser regression test is also included:
 
 ```sh
 npm install --no-save playwright
