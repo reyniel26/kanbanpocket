@@ -65,10 +65,52 @@ assert.throws(()=>run(`validateChecklist([{id:'x',text:'one',done:true},{id:'x',
 assert.throws(()=>run(`validateChecklist([{id:'x',text:'  ',done:false}])`),/Invalid text/);
 assert.throws(()=>run(`validateChecklist(Array(101).fill({id:'x',text:'too many',done:false}))`),/too many/);
 assert.equal(run(`update(d=>boardIn(d).sort='invalid')`),false);
-// View is read-only: disabled checkbox controls, no save action.
+
+// View toggles are committed immediately, without editing other task fields.
 run(`viewTask(active().tasks.find(t=>t.id==='order-0'))`);
-assert.equal(run(`modal.children[0].children[1].children.find(n=>n.className==='checklist-items').children[0].children[0].disabled`),true);
-assert.equal(run(`modal.children[0].children[1].children.find(n=>n.className==='checklist-items').children[0].children[0].checked`),true);
-run(`modal.close();taskDialog(active().tasks.find(t=>t.id==='order-0'))`);
+const checkbox=`modal.children[0].children[1].children.find(n=>n.className==='checklist-items').children[0].children[0]`;
+assert.equal(run(checkbox+'.checked'),true);
+run(checkbox+'.checked=false;'+checkbox+'.onchange()');
+check(`findTask(active().id,'order-0').checklist[0].done===false`);
+check(`JSON.parse(localStorage.getItem(KEY)).boards.find(b=>b.id===active().id).tasks.find(t=>t.id==='order-0').checklist[0].done===false`);
+run(checkbox+'.checked=true;'+checkbox+'.onchange()');
+check(`findTask(active().id,'order-0').checklist[0].done===true`);
+// Edit from the already-open view must use the latest checklist state.
+run(`modal.children[0].children.at(-1).children.at(-1)._listeners.click()`);
+check(`modal.children[0].children.find(n=>n.className==='checklist-editor').children[2].children[0].children[0].checked===true`);
 check(`modal.children[0].children.find(n=>n.className==='checklist-editor').children[2].children.length===2`);
-console.log('PASS: legacy upgrade, checklist validation/persistence, sorting without mutation, ordering, stage movement, read-only view and checklist editor rendering.');
+// Legacy tags and remembered tags are deduplicated case-insensitively.
+check(`splitTags(' client, Client, Urgent, ,urgent ').join('|')==='client|Urgent'`);
+check(`(()=>{const old=initial();delete old.tagLibrary;old.boards[0].tasks=[{id:'legacy',title:'Legacy',notes:'',tags:'client, Urgent',priority:'Low',due:'',stageId:old.boards[0].stages[0].id}];return validateWorkspace(old).tagLibrary.join('|')==='client|Urgent';})()`);
+check(`update(d=>{boardIn(d).tasks.find(t=>t.id==='order-0').tags='Client,urgent';})`);
+check(`state.tagLibrary.includes('Client')&&state.tagLibrary.includes('urgent')`);
+check(`update(d=>{boardIn(d).tasks.find(t=>t.id==='order-0').tags='';})`);
+check(`state.tagLibrary.includes('Client')&&state.tagLibrary.includes('urgent')`);
+check(`matchingTags(state.tagLibrary,[],'cli').join('|')==='Client'`);
+check(`matchingTags(state.tagLibrary,['client'],'cli').length===0`);
+check(`JSON.stringify(validateWorkspace(JSON.parse(localStorage.getItem(KEY))))===JSON.stringify(state)`);
+assert.throws(()=>run(`collectTags(['one,two'],[])`),/cannot contain a comma/);
+assert.throws(()=>run(`collectTags('invalid',[])`),/Invalid saved tag library/);
+// Exercise tag entry, suggestion selection, removal and pending-input save.
+run(`modal.close();taskDialog()`);
+const editor=`modal.children[0].children.find(n=>n.className==='tag-editor')`;
+const entry=editor+'.children[2].children[0]';
+run(entry+".value='cli';"+entry+".oninput()");
+check(editor+".children[4].children[0].textContent==='Client'");
+run(editor+".children[4].children[0]._listeners.click()");
+run(entry+".value='Urgent';"+entry+"._listeners.keydown({key:'Enter',preventDefault(){}})");
+check(editor+".children[1].children.length===2");
+run(entry+".value='client';"+entry+"._listeners.keydown({key:'Enter',preventDefault(){}})");
+check(editor+".children[1].children.length===2");
+// Remove a selected chip, then add pending text by saving the task.
+run(editor+".children[1].children[1].children[1]._listeners.click()");
+check(editor+".children[1].children.length===1");
+run(entry+".value='New tag'");
+run(`modal.children[0].children[1].children[0].value='Tag UI task';modal.children[0].onsubmit({preventDefault(){}})`);
+check(`active().tasks.find(t=>t.title==='Tag UI task').tags==='Client,New tag'`);
+check(`state.tagLibrary.includes('New tag')`);
+run(`taskDialog()`);
+// Cancelled changes never update the library.
+run(entry+".value='not saved';"+entry+"._listeners.keydown({key:'Enter',preventDefault(){}});modal.close()");
+check(`!state.tagLibrary.includes('not saved')`);
+console.log('PASS: legacy upgrade, checklist autosave, latest-state edit, ordering, tag migration, reusable tag suggestions, duplicate prevention and persistence.');
