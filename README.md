@@ -6,7 +6,7 @@ It supports customizable workflows, reusable templates, and browser-local storag
 
 Designed with simplicity and portability in mind, KanbanPocket aims to make task management accessible anywhere, with future plans for optional cloud storage and cross-device synchronization.
 
-🔗 Try it here: [reyniel26.github.io/offline_task_monitoring](https://reyniel26.github.io/offline_task_monitoring/)
+🔗 Try it here: [https://reyniel26.github.io/kanbanpocket/](https://reyniel26.github.io/kanbanpocket/)
 
 ## Features
 
