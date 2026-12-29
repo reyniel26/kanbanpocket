@@ -12,7 +12,11 @@ Designed with simplicity and portability in mind, KanbanPocket aims to make task
 
 - Create multiple independent Kanban boards.
 - Add, edit, delete, and move tasks using drag-and-drop or a stage dropdown.
-- Track priorities, due dates, notes, and tags.
+- Track priorities, due dates, notes, tags, and per-task checklists with completion progress.
+- View task details and check or uncheck checklist items with immediate autosave.
+- Reuse saved tags across boards with type-ahead suggestions and multiple tag chips.
+- Reorder tasks by dragging above or below other cards, or using the up/down buttons.
+- Sort each board by manual order, priority, due date, or title.
 - Monitor total, open, overdue, and completed tasks.
 - Search and filter tasks by priority and due date.
 - Create reusable workflow templates with custom stages and stage ordering.
@@ -43,6 +47,21 @@ To create your own, open **Workflow templates → New custom template**, name th
 
 The final stage is treated as completed. Each board maintains its own workflow, so editing a template does not change existing boards.
 
+## Task checklists and ordering
+
+- In **Add task** or **Edit**, add checklist items, mark them complete, or remove them before saving.
+- Each task card displays its checklist completion progress. Use **View** to check or uncheck items and save immediately, or **Edit** to add, rename, or remove items. Other task fields remain read-only in View mode.
+- Checklists are optional reminders; incomplete items do not prevent a task from moving to another stage.
+- In **Sort: Manual**, drag a card above or below another card, or use its up/down buttons (including on touch devices). Dropping onto empty column space moves the task to the end of that stage.
+- Other sort modes change the display only; switch back to manual to restore your custom order. The sort preference is saved per board. With filters active, reorder relative to visible cards.
+
+## Reusable tags
+
+- Type a tag and press Enter or **Add tag**, or choose an existing suggestion as you type.
+- Add multiple tags to a task; remove any selected tag with its × button. Duplicates are prevented regardless of capitalization.
+- Tags are remembered across all boards once the task is saved, including after removal from a task. Existing comma-separated tags are automatically carried into the library.
+- The original 200-character total task tag limit and comma-separated backup field are retained. Workspace exports include the tag library; individual board exports include that board's task tags.
+
 ## Import, export, and storage
 
 Open **Import / export** in the sidebar.
@@ -51,7 +70,7 @@ Open **Import / export** in the sidebar.
 - **Export current board:** Save the active board, including its workflow and tasks.
 - **Import JSON:** Import a board as a new board, or restore a full workspace after confirming replacement of existing data.
 
-Export a backup before clearing browser storage or replacing a workspace.
+Export a backup before clearing browser storage or replacing a workspace. Existing v1.0.1 workspaces and JSON backups are supported; older tasks get empty checklists and boards default to manual sorting. New exports include checklists, manual order, and the remembered tag library. Opening a new backup in older versions may discard new fields.
 
 Task data is stored in the current browser profile and is not automatically synchronized across devices. Storage behavior for local HTML files may vary by browser; moving the file or opening a hosted copy may result in a separate workspace. JSON exports are not encrypted.
 
@@ -68,12 +87,27 @@ Task data is stored in the current browser profile and is not automatically sync
 ```text
 kanbanpocket/
 ├── index.html  # Complete application
-└── README.md                  # Documentation
+├── README.md   # Documentation
+└── tests/      # Model and optional browser regression tests
 ```
 
 ## Verification
 
-The initial version passed JavaScript model checks covering task movement, completion tracking, template independence, workflow migration, backup round-tripping, and invalid import rejection. Full live-browser interaction testing remains pending.
+Run the dependency-free model regression tests (Node.js 18+ recommended):
+
+```sh
+node tests/model.test.cjs
+```
+
+The model tests cover existing functionality, legacy data migration, checklist validation and persistence, manual order, visual sorting, task view autosave, and reusable tag suggestions. An optional Playwright browser regression test is also included:
+
+```sh
+npm install --no-save playwright
+npx playwright install chromium
+node tests/kanban.test.cjs
+```
+
+Set `CHROMIUM_PATH` to use an existing Chromium binary. The browser test requires a working Chromium installation; it is separate from the application, which remains dependency-free.
 
 ## Feedback
 
