@@ -1,6 +1,10 @@
-# Taskflow — Offline Task Monitor
+# KanbanPocket — Your Workflows, Wherever You Go
 
-Taskflow is a lightweight, standalone Kanban task manager built with vanilla HTML, CSS, and JavaScript. It supports customizable workflows, reusable templates, and browser-local storage without requiring a backend, account, or external dependencies.
+KanbanPocket is a lightweight, portable, and local-first Kanban task manager built with vanilla HTML, CSS, and JavaScript.
+
+It supports customizable workflows, reusable templates, and browser-local storage without requiring a backend, account, or external dependencies.
+
+Designed with simplicity and portability in mind, KanbanPocket aims to make task management accessible anywhere, with future plans for optional cloud storage and cross-device synchronization.
 
 🔗 Try it here: [reyniel26.github.io/offline_task_monitoring](https://reyniel26.github.io/offline_task_monitoring/)
 
@@ -18,7 +22,7 @@ Taskflow is a lightweight, standalone Kanban task manager built with vanilla HTM
 
 ## Getting started
 
-1. Download [offline_task_monitor.html](./offline_task_monitor.html) from this repository.
+1. Download [index.html](./index.html) from this repository.
 2. Open the file in a modern browser such as Chrome or Edge.
 3. Create a board, select a workflow template, and start adding tasks.
 
@@ -62,8 +66,8 @@ Task data is stored in the current browser profile and is not automatically sync
 ## Project structure
 
 ```text
-taskflow/
-├── offline_task_monitor.html  # Complete application
+kanbanpocket/
+├── index.html  # Complete application
 └── README.md                  # Documentation
 ```
 
