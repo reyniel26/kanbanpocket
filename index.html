@@ -47,7 +47,7 @@
 <aside class="sidebar">
   <div class="brand"><div class="brand-mark" aria-hidden="true">✓</div>KanbanPocket</div>
   <div><div class="side-label">Your boards</div><nav class="side-list" id="boards" aria-label="Boards"></nav><button class="new-board" id="newBoard">＋ New board</button></div>
-  <div><div class="side-label">Workspace</div><div class="side-list"><button id="templates">▤ &nbsp; Workflow templates</button><button id="backup">⇄ &nbsp; Import / export</button></div></div>
+  <div><div class="side-label">Workspace</div><div class="side-list"><button id="templates">▤ &nbsp; Workflow templates</button><button id="taskTemplates">▤ &nbsp; Task templates</button><button id="backup">⇄ &nbsp; Import / export</button></div></div>
   <div class="footer"><span class="local-dot"></span> Offline workspace<br> Stored on this browser only.</div>
 </aside>
 <main class="main">
@@ -75,6 +75,7 @@
 const KEY = 'kanbanpocket.offline.v1';
 const SORT_MODES=['manual','priority','due','title'];
 const MAX_CHECKLIST_ITEMS=100;
+const MAX_TASK_TEMPLATES=100;
 const $ = id => document.getElementById(id);
 const uid = () => globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)+'-'+Math.random().toString(36).slice(2);
 const today = () => { const d=new Date(); return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'); };
@@ -89,7 +90,7 @@ const presets = [
  ['Content creation',['Ideas','Drafting','Editing','Scheduled','Published']]
 ].map(([name,stages],i)=>({id:'preset-'+i,name,stages:stages.map(name=>({id:uid(),name}))}));
 function createBoard(name,template){return {id:uid(),name,stages:template.stages.map(s=>({id:uid(),name:s.name})),tasks:[],sort:'manual'};}
-function initial(){const b=createBoard('My tasks',presets[0]);return {version:1,activeBoard:b.id,boards:[b],templates:[],tagLibrary:[]};}
+function initial(){const b=createBoard('My tasks',presets[0]);return {version:1,activeBoard:b.id,boards:[b],templates:[],tagLibrary:[],taskTemplates:[]};}
 let state, storageOK=true, toastTimer, dragId=null;
 function assert(ok,msg){if(!ok)throw new Error(msg);}
 function cleanStr(v,max,required=false){assert(typeof v==='string'&&v.length<=max&&(!required||v.trim()),'Invalid text field.');return v.trim();}
@@ -131,7 +132,27 @@ function collectTags(raw,boards){
  boards.forEach(b=>b.tasks.forEach(t=>splitTags(t.tags).forEach(remember)));
  return [...tags.values()];
 }
-function validateWorkspace(raw){assert(raw&&raw.version===1&&Array.isArray(raw.boards)&&Array.isArray(raw.templates),'Unsupported backup format.');assert(raw.boards.length>=1&&raw.boards.length<=100&&raw.templates.length<=100,'Invalid board or template count.');const boards=raw.boards.map(validateBoard),templates=raw.templates.map(validateTemplate);unique(boards);unique(templates);return {version:1,boards,templates,activeBoard:boards.some(b=>b.id===raw.activeBoard)?raw.activeBoard:boards[0].id,tagLibrary:collectTags(raw.tagLibrary,boards)};}
+// Task templates are independent from workflow (board stage) templates.
+function validateTaskTemplates(raw){
+ if(raw===undefined)return [];
+ assert(Array.isArray(raw)&&raw.length<=MAX_TASK_TEMPLATES,'Invalid task template list or too many templates.');
+ const templates=raw.map(t=>({
+  id:cleanId(t.id),name:cleanStr(t.name,100,true),
+  title:cleanStr(t.title,200),notes:cleanStr(t.notes,10000),
+  checklist:validateChecklist(t.checklist).map(item=>({...item,done:false}))
+ }));
+ unique(templates);return templates;
+}
+function freshChecklist(items){
+ return items.map(item=>({id:uid(),text:item.text,done:false}));
+}
+function taskFromTemplate(template){
+ return {title:template.title,notes:template.notes,checklist:freshChecklist(template.checklist)};
+}
+function duplicateDraft(task){
+ return {...clone(task),id:undefined,title:task.title.slice(0,193)+' (copy)',checklist:freshChecklist(task.checklist)};
+}
+function validateWorkspace(raw){assert(raw&&raw.version===1&&Array.isArray(raw.boards)&&Array.isArray(raw.templates),'Unsupported backup format.');assert(raw.boards.length>=1&&raw.boards.length<=100&&raw.templates.length<=100,'Invalid board or template count.');const boards=raw.boards.map(validateBoard),templates=raw.templates.map(validateTemplate);unique(boards);unique(templates);return {version:1,boards,templates,activeBoard:boards.some(b=>b.id===raw.activeBoard)?raw.activeBoard:boards[0].id,tagLibrary:collectTags(raw.tagLibrary,boards),taskTemplates:validateTaskTemplates(raw.taskTemplates)};}
 function warning(msg){$('storageWarning').textContent=msg;$('storageWarning').classList.remove('hidden');}
 try{const saved=localStorage.getItem(KEY);state=saved?validateWorkspace(JSON.parse(saved)):initial();}catch(e){state=initial();storageOK=false;warning('Saved data could not be loaded. Changes are in memory only. Export a backup before closing; existing browser data has not been overwritten.');}
 function commit(next){
@@ -232,7 +253,8 @@ function taskCard(t,b,visible,index){
  const top=el('div','task-top'),controls=el('div','task-actions');
  const view=button('View',()=>viewTask(t),'small'),edit=button('Edit',()=>taskDialog(t),'small');
  view.setAttribute('aria-label','View '+t.title);edit.setAttribute('aria-label','Edit '+t.title);
- controls.append(view,edit);top.append(el('div','task-title',t.title),controls);card.append(top);
+ const copy=button('⧉',()=>duplicateTask(t),'small');copy.setAttribute('aria-label','Duplicate '+t.title);copy.title='Duplicate task';
+ controls.append(view,edit,copy);top.append(el('div','task-title',t.title),controls);card.append(top);
  if(t.notes)card.append(el('div','task-note',t.notes));
  const meta=el('div','meta');meta.append(el('span','chip '+t.priority.toLowerCase(),t.priority));
  if(t.due)meta.append(el('span','chip'+(late(t,b)?' overdue':''),(late(t,b)?'Overdue · ':'Due · ')+t.due));splitTags(t.tags).forEach(tag=>meta.append(el('span','chip',tag)));card.append(meta);
@@ -270,7 +292,7 @@ function checklistProgress(items){
  meter.setAttribute('aria-valuemin','0');meter.setAttribute('aria-valuemax',String(items.length));meter.setAttribute('aria-valuenow',String(done));
  bar.style.width=pct+'%';meter.append(bar);wrap.append(el('span','',done+' of '+items.length+' checklist items complete'),meter);return wrap;
 }
-function checklistEditor(form,items){
+function checklistEditor(form,items,completion=true){
  const draft=clone(items??[]),section=el('section','checklist-editor'),holder=el('div','checklist-items');
  const add=button('＋ Add checklist item',()=>{
   if(draft.length>=MAX_CHECKLIST_ITEMS)return;
@@ -279,17 +301,20 @@ function checklistEditor(form,items){
  },'small');
  function paint(){
   holder.replaceChildren(...draft.map((item,index)=>{
-   const row=el('div','checklist-row'),check=el('input'),text=input(item.text,200,true);
-   check.type='checkbox';check.checked=item.done;check.setAttribute('aria-label','Complete checklist item '+(index+1));
-   check.onchange=()=>item.done=check.checked;
+   const row=el('div','checklist-row'),text=input(item.text,200,true);
+   if(completion){
+    const check=el('input');check.type='checkbox';check.checked=item.done;check.setAttribute('aria-label','Complete checklist item '+(index+1));
+    check.onchange=()=>item.done=check.checked;row.append(check);
+   }
    text.placeholder='Checklist item';text.setAttribute('aria-label','Checklist item '+(index+1));text.oninput=()=>item.text=text.value;
    const remove=button('×',()=>{draft.splice(index,1);paint();},'danger small');remove.setAttribute('aria-label','Remove checklist item '+(index+1));
-   row.append(check,text,remove);return row;
+   row.append(text,remove);return row;
   }));
   add.disabled=draft.length>=MAX_CHECKLIST_ITEMS;
  }
- section.append(el('h3','','Checklist'),el('p','helper','Optional steps to complete before moving this task forward.'),holder,add);
- form.append(section);paint();return ()=>draft;
+ section.append(el('h3','','Checklist'),el('p','helper',completion?'Optional steps to complete before moving this task forward.':'Each new task starts with these items unchecked.'),holder,add);
+ form.append(section);paint();
+ return {getItems:()=>draft,replace:items=>{draft.splice(0,draft.length,...clone(items));paint();}};
 }
 // Resolve against current state, not the snapshot used to open the dialog.
 function findTask(boardId,taskId,workspace=state){
@@ -329,7 +354,9 @@ function viewTask(t){
    row.append(check,el('span','',item.text));list.append(row);
   });details.append(list,el('p','helper','Check or uncheck items to save changes immediately.'),status);
  }else details.append(el('p','helper','No checklist items.'));
- const row=el('div','dialog-actions');row.append(button('Close',()=>modal.close()),button('Edit task',()=>{const current=findTask(b.id,t.id);if(current)taskDialog(current);},'primary'));
+ const row=el('div','dialog-actions');
+ const withCurrent=fn=>()=>{const current=findTask(b.id,t.id);if(current)fn(current);};
+ row.append(button('Close',()=>modal.close()),button('Save as task template',withCurrent(saveTaskAsTemplate)),button('Duplicate task',withCurrent(duplicateTask)),button('Edit task',withCurrent(taskDialog),'primary'));
  f.append(details,row);f.onsubmit=e=>e.preventDefault();
 }
 // Suggestions come from the workspace library, including tags on other boards.
@@ -381,12 +408,92 @@ function tagEditor(form,value=''){
   return selected.join(',');
  };
 }
-function taskDialog(t,stageId){const b=active(),f=openDialog(t?'Edit task':'New task');const title=field(f,'Task title',input(t?.title??'',200,true));const notes=el('textarea');notes.value=t?.notes??'';notes.maxLength=10000;field(f,'Notes',notes);const row=el('div','form-row'),priority=el('select'),stage=el('select');fillSelect(priority,['Low','Medium','High'].map(id=>({id,name:id})),t?.priority??'Medium');fillSelect(stage,b.stages,t?.stageId??stageId??b.stages[0].id);field(row,'Priority',priority);field(row,'Stage',stage);f.append(row);
- const due=field(f,'Due date',input(t?.due??'',10,false,'date'));
- const getTags=tagEditor(f,t?.tags);
- const getChecklist=checklistEditor(f,t?.checklist);
- actions(f,t?'Save changes':'Create task',()=>{const tags=getTags();if(tags===null)return false;return update(d=>{const a=boardIn(d),task={id:t?.id??uid(),title:title.value.trim(),notes:notes.value.trim(),priority:priority.value,stageId:stage.value,due:due.value,tags,checklist:getChecklist()};if(t)a.tasks[a.tasks.findIndex(x=>x.id===t.id)]=task;else a.tasks.push(task);});},t?button('Delete task',()=>{if(confirm('Delete this task?')&&update(d=>boardIn(d).tasks=boardIn(d).tasks.filter(x=>x.id!==t.id)))modal.close();},'danger'):null);
- title.focus();}
+function duplicateTask(task){
+ taskDialog(null,task.stageId,duplicateDraft(task));
+}
+function taskDialog(t,stageId,seed=null,selectedTemplateId=''){
+ const b=active(),draft=t??seed??{},f=openDialog(t?'Edit task':seed&&!selectedTemplateId?'Duplicate task':'New task');
+ let templatePicker;
+ if(!t&&state.taskTemplates.length){
+  templatePicker=el('select');
+  templatePicker.append(option('Choose a task template…',''),...state.taskTemplates.map(template=>option(template.name,template.id)));
+  templatePicker.value=selectedTemplateId;
+  field(f,'Task template (optional)',templatePicker);
+  f.append(el('p','helper','Selecting a template fills the title, notes and checklist. You can customize them before saving.'));
+ }
+ const title=field(f,'Task title',input(draft.title??'',200,true));
+ const notes=el('textarea');notes.value=draft.notes??'';notes.maxLength=10000;field(f,'Notes',notes);
+ const row=el('div','form-row'),priority=el('select'),stage=el('select');
+ fillSelect(priority,['Low','Medium','High'].map(id=>({id,name:id})),draft.priority??'Medium');
+ fillSelect(stage,b.stages,draft.stageId??stageId??b.stages[0].id);field(row,'Priority',priority);field(row,'Stage',stage);f.append(row);
+ const due=field(f,'Due date',input(draft.due??'',10,false,'date'));
+ const getTags=tagEditor(f,draft.tags);
+ const checklist=checklistEditor(f,draft.checklist);
+ if(templatePicker){
+  let lastChoice=selectedTemplateId;
+  templatePicker.onchange=()=>{
+   const template=state.taskTemplates.find(item=>item.id===templatePicker.value);
+   if(!template){lastChoice='';return;}
+   if((title.value.trim()||notes.value.trim()||checklist.getItems().length)&&
+      !confirm('Replace the current title, notes and checklist with this template?')){
+    templatePicker.value=lastChoice;return;
+   }
+   const prefill=taskFromTemplate(template);
+   title.value=prefill.title;notes.value=prefill.notes;checklist.replace(prefill.checklist);
+   lastChoice=template.id;
+  };
+ }
+ actions(f,t?'Save changes':'Create task',()=>{
+  const tags=getTags();if(tags===null)return false;
+  return update(d=>{
+   const a=boardIn(d),task={id:t?.id??uid(),title:title.value.trim(),notes:notes.value.trim(),priority:priority.value,stageId:stage.value,due:due.value,tags,checklist:checklist.getItems()};
+   if(t)a.tasks[a.tasks.findIndex(x=>x.id===t.id)]=task;else a.tasks.push(task);
+  });
+ },t?button('Delete task',()=>{if(confirm('Delete this task?')&&update(d=>boardIn(d).tasks=boardIn(d).tasks.filter(x=>x.id!==t.id)))modal.close();},'danger'):null);
+ title.focus();
+}
+function saveTaskAsTemplate(task){
+ taskTemplateEditor({name:task.title.slice(0,100),title:task.title,notes:task.notes,checklist:freshChecklist(task.checklist)});
+}
+function taskTemplateEditor(template=null){
+ const editing=!!template?.id,f=openDialog(editing?'Edit task template':'Create task template');
+ const name=field(f,'Template name',input(template?.name??'',100,true));
+ const title=field(f,'Title format',input(template?.title??'',200));
+ title.placeholder='e.g. Review [project]';
+ const notes=el('textarea');notes.value=template?.notes??'';notes.maxLength=10000;notes.placeholder='e.g. Objective:\nContext:\nExpected outcome:';
+ field(f,'Notes format',notes);
+ f.append(el('p','helper','Placeholders such as [project] are plain text you can replace when creating a task.'));
+ const checklist=checklistEditor(f,template?.checklist,false);
+ actions(f,'Save task template',()=>{
+  const saved={id:template?.id??uid(),name:name.value.trim(),title:title.value.trim(),notes:notes.value.trim(),checklist:checklist.getItems()};
+  return update(d=>{
+   const i=d.taskTemplates.findIndex(item=>item.id===saved.id);
+   if(i>=0)d.taskTemplates[i]=saved;else d.taskTemplates.push(saved);
+  });
+ });
+ name.focus();
+}
+function taskTemplateLibrary(){
+ const f=openDialog('Task templates');
+ f.append(el('p','helper','Reuse title formats, notes and checklists on any board. Existing tasks are not changed when templates are edited.'));
+ const create=button('＋ New task template',()=>taskTemplateEditor(),'primary');
+ create.disabled=state.taskTemplates.length>=MAX_TASK_TEMPLATES;f.append(create);
+ if(!state.taskTemplates.length)f.append(el('p','empty','No task templates yet.'));
+ const grid=el('div','template-grid');
+ state.taskTemplates.forEach(template=>{
+  const card=el('div','template-card'),head=el('div','template-card-title');
+  head.append(el('strong','',template.name),button('Use',()=>taskDialog(null,undefined,taskFromTemplate(template),template.id)));
+  card.append(head);
+  if(template.title)card.append(el('p','task-detail-value',template.title));
+  card.append(el('p','helper',template.checklist.length+' checklist item(s)'+(template.notes?' · Notes format included':'')));
+  const buttons=el('div','actions');
+  buttons.append(button('Edit',()=>taskTemplateEditor(template)),button('Delete',()=>{
+   if(confirm('Delete this task template? Existing tasks are unaffected.')&&update(d=>d.taskTemplates=d.taskTemplates.filter(item=>item.id!==template.id)))taskTemplateLibrary();
+  },'danger'));
+  card.append(buttons);grid.append(card);
+ });
+ f.append(grid);
+}
 function allTemplates(){return [...presets,...state.templates];}
 function newBoardDialog(templateId){const f=openDialog('Create a board'),name=field(f,'Board name',input('',100,true)),template=el('select');fillSelect(template,allTemplates(),templateId);field(f,'Workflow template',template);const preview=el('div','helper');f.append(preview);const show=()=>preview.textContent=allTemplates().find(t=>t.id===template.value)?.stages.map(s=>s.name).join(' → ')??'';template.onchange=show;show();
  actions(f,'Create board',()=>{const b=createBoard(name.value.trim(),allTemplates().find(t=>t.id===template.value));resetFilters();return update(d=>{d.boards.push(b);d.activeBoard=b.id;});});name.focus();}
@@ -402,13 +509,13 @@ function templateEditor(template=null,asCopy=false){const f=openDialog(template&
 function templateLibrary(){const f=openDialog('Workflow templates');f.append(el('p','helper','Templates define the Kanban stages for new boards. Existing boards keep their own workflow.'),button('＋ New custom template',()=>templateEditor(),'primary'));const grid=el('div','template-grid');allTemplates().forEach(t=>{const card=el('div','template-card'),head=el('div','template-card-title'),name=el('strong','',t.name),row=el('div','stages');head.append(name,button('Use',()=>newBoardDialog(t.id)));t.stages.forEach(s=>row.append(el('span','chip',s.name)));card.append(head,row);const a=el('div','actions');if(state.templates.some(x=>x.id===t.id)){a.append(button('Edit',()=>templateEditor(t)),button('Delete',()=>{if(confirm('Delete this template? Existing boards are unaffected.')&&update(d=>d.templates=d.templates.filter(x=>x.id!==t.id)))templateLibrary();},'danger'));}else a.append(button('Customize a copy',()=>templateEditor(t,true)));card.append(a);grid.append(card);});f.append(grid);}
 function download(data,filename){const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 function backupDialog(){const f=openDialog('Import / export'),grid=el('div','template-grid');const options=[
- ['Export workspace','All boards, tasks and custom templates. Use as your regular backup.',()=>download({kind:'kanbanpocket-workspace',...state},'kanbanpocket-backup-'+today()+'.json')],
+ ['Export workspace','All boards, tasks, workflow templates and task templates. Use as your regular backup.',()=>download({kind:'kanbanpocket-workspace',...state},'kanbanpocket-backup-'+today()+'.json')],
  ['Export current board','Share or transfer this board, its workflow and tasks.',()=>download({kind:'kanbanpocket-board',version:1,board:active()},'kanbanpocket-board-'+today()+'.json')],
  ['Import JSON','Board file: adds a new board. Workspace file: replaces the workspace after confirmation.',()=>{$('importFile').value='';$('importFile').click();}]
  ];options.forEach(([name,desc,fn])=>{const c=el('div','template-card');c.append(el('strong','',name),el('p','helper',desc),button(name,fn));grid.append(c);});f.append(grid,el('p','helper','Exports are plain JSON, not encrypted. Store them somewhere safe. Browser data may be cleared by browser settings.'));}
 async function importData(file){try{assert(file.size<=10*1024*1024,'File exceeds the 10 MB limit.');const raw=JSON.parse(await file.text());if(raw.kind==='kanbanpocket-board'&&raw.version===1){const b=validateBoard(raw.board);b.id=uid();b.tasks.forEach(t=>t.id=uid());if(state.boards.some(x=>x.name===b.name))b.name=(b.name.slice(0,89)+' (imported)');resetFilters();if(update(d=>{d.boards.push(b);d.activeBoard=b.id;})){modal.close();notify('Board imported.');}}else if(raw.kind==='kanbanpocket-workspace'){const imported=validateWorkspace(raw);if(confirm('Replace ALL current boards and templates with this backup? Export your current workspace first if needed.')){resetFilters();if(commit(imported)){modal.close();notify('Workspace restored.');}}}else throw new Error('Not a supported KanbanPocket JSON export.');}catch(e){notify('Import failed: '+e.message);}}
 $('importFile').onchange=e=>{if(e.target.files[0])importData(e.target.files[0]);};
-$('newBoard').onclick=()=>newBoardDialog();$('newTask').onclick=()=>taskDialog();$('boardSettings').onclick=boardSettings;$('workflow').onclick=editWorkflow;$('templates').onclick=templateLibrary;$('backup').onclick=backupDialog;
+$('newBoard').onclick=()=>newBoardDialog();$('newTask').onclick=()=>taskDialog();$('boardSettings').onclick=boardSettings;$('workflow').onclick=editWorkflow;$('templates').onclick=templateLibrary;$('taskTemplates').onclick=taskTemplateLibrary;$('backup').onclick=backupDialog;
 modal.addEventListener('click',e=>{if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close();}});
 // Avoid silently overwriting newer changes from another tab.
 window.addEventListener('storage',e=>{if(e.key===KEY||e.key===null){storageOK=false;warning('Storage changed in another tab. This tab is now memory-only. Export changes if needed, then reload.');$('saveStatus').textContent='Not persisted — export a backup.';}});

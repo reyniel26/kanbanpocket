@@ -114,3 +114,56 @@ run(`taskDialog()`);
 run(entry+".value='not saved';"+entry+"._listeners.keydown({key:'Enter',preventDefault(){}});modal.close()");
 check(`!state.tagLibrary.includes('not saved')`);
 console.log('PASS: legacy upgrade, checklist autosave, latest-state edit, ordering, tag migration, reusable tag suggestions, duplicate prevention and persistence.');
+
+// Task templates are optional for legacy workspaces and persist independently.
+check(`(()=>{const old=initial();delete old.taskTemplates;return validateWorkspace(old).taskTemplates.length===0;})()`);
+check(`update(d=>d.taskTemplates.push({id:'review-template',name:'Review',title:'Review [project]',notes:'Goal:\\nContext:',checklist:[{id:'template-item',text:'Verify results',done:true}]}))`);
+check(`state.taskTemplates[0].checklist[0].done===false`);
+check(`JSON.stringify(validateWorkspace(JSON.parse(localStorage.getItem(KEY))))===JSON.stringify(state)`);
+check(`(()=>{const a=taskFromTemplate(state.taskTemplates[0]),b=taskFromTemplate(state.taskTemplates[0]);a.checklist[0].done=true;a.checklist[0].text='Changed';return a.checklist[0].id!==b.checklist[0].id&&b.checklist[0].text==='Verify results'&&!b.checklist[0].done&&state.taskTemplates[0].checklist[0].text==='Verify results';})()`);
+assert.throws(()=>run(`validateTaskTemplates([{id:'x',name:'',title:'',notes:'',checklist:[]}])`),/Invalid text/);
+assert.throws(()=>run(`validateTaskTemplates([state.taskTemplates[0],state.taskTemplates[0]])`),/Duplicate/);
+assert.throws(()=>run(`validateTaskTemplates(Array(101).fill(state.taskTemplates[0]))`),/too many/);
+// Select a template in the New Task form. Then save an independently editable task.
+run(`taskDialog()`);
+const templateSelect=`modal.children[0].children.find(n=>n.textContent==='Task template (optional)').children[0]`;
+const taskTitle=`modal.children[0].children.find(n=>n.textContent==='Task title').children[0]`;
+const taskNotes=`modal.children[0].children.find(n=>n.textContent==='Notes').children[0]`;
+const checklistRows=`modal.children[0].children.find(n=>n.className==='checklist-editor').children[2].children`;
+run(templateSelect+".value='review-template';"+templateSelect+".onchange()");
+check(taskTitle+".value==='Review [project]'");
+check(taskNotes+".value==='Goal:\\nContext:'");
+check(checklistRows+".length===1");
+check(checklistRows+"[0].children[0].checked===false");
+run(taskTitle+".value='Review ETL';"+checklistRows+"[0].children[0].checked=true;"+checklistRows+"[0].children[0].onchange()");
+run(`modal.children[0].onsubmit({preventDefault(){}})`);
+check(`active().tasks.find(t=>t.title==='Review ETL').checklist[0].done===true`);
+check(`state.taskTemplates[0].title==='Review [project]'&&!state.taskTemplates[0].checklist[0].done`);
+// Applying a template over existing draft data requires confirmation.
+run(`taskDialog();globalThis.confirm=()=>false`);
+run(taskTitle+".value='Keep this';"+templateSelect+".value='review-template';"+templateSelect+".onchange()");
+check(taskTitle+".value==='Keep this'&&"+templateSelect+".value===''");
+run(`modal.close();globalThis.confirm=()=>true`);
+// Duplicate opens a new draft, resets checklist completion, and never changes original.
+run(`duplicateTask(active().tasks.find(t=>t.title==='Review ETL'))`);
+check(taskTitle+".value==='Review ETL (copy)'");
+check(checklistRows+"[0].children[0].checked===false");
+run(`modal.children[0].onsubmit({preventDefault(){}})`);
+check(`(()=>{const a=active().tasks.find(t=>t.title==='Review ETL'),b=active().tasks.find(t=>t.title==='Review ETL (copy)');return a.id!==b.id&&a.stageId===b.stageId&&a.notes===b.notes&&a.checklist[0].id!==b.checklist[0].id&&a.checklist[0].done&&!b.checklist[0].done;})()`);
+// A cancelled duplicate must not create a task.
+const count=run('active().tasks.length');
+run(`duplicateTask(active().tasks.find(t=>t.title==='Review ETL'));modal.close()`);
+assert.equal(run('active().tasks.length'),count);
+check(`duplicateDraft({...active().tasks[0],title:'x'.repeat(200)}).title.length===200`);
+// Create a template from an existing task. Update and delete without touching tasks.
+run(`saveTaskAsTemplate(active().tasks.find(t=>t.title==='Review ETL'))`);
+check(`modal.children[0].children.find(n=>n.textContent==='Title format').children[0].value==='Review ETL'`);
+check(checklistRows+"[0].children[0].value==='Verify results'");
+run(`modal.children[0].onsubmit({preventDefault(){}})`);
+check(`state.taskTemplates.length===2&&!state.taskTemplates[1].checklist[0].done`);
+run(`taskTemplateEditor(state.taskTemplates[0]);modal.children[0].children.find(n=>n.textContent==='Title format').children[0].value='Changed format';modal.children[0].onsubmit({preventDefault(){}})`);
+check(`state.taskTemplates[0].title==='Changed format'&&active().tasks.some(t=>t.title==='Review ETL')`);
+run(`taskTemplateLibrary();modal.children[0].children.at(-1).children[0].children.at(-1).children[1]._listeners.click()`);
+check(`state.taskTemplates.length===1&&active().tasks.some(t=>t.title==='Review ETL')`);
+check(`JSON.stringify(validateWorkspace(JSON.parse(localStorage.getItem(KEY))))===JSON.stringify(state)`);
+console.log('PASS: task template migration, validation, save/apply, independent checklist IDs, draft replacement confirmation, duplicate/cancel, template CRUD and backup roundtrip.');
